@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tantrum Bayesian Cycle — Unified Σ</title>
+  <style>
+    :root {
+      --bg: #0a0f1c;
+      --panel: #111726;
+      --ink: #e6edf3;
+      --dim: #9aa7b4;
+      --line: #2b3347;
+      --accent: #7ff0d9;
+      --halo: rgba(127, 240, 217, 0.12);
+      --tropism: #ff9f43;
+      --blood: #dc2626;
+      --pfc: #f9f3d0;
+      --mn: #f0d0f9;
+      --sn: #d0f9d9;
+      --amyg: #f9d0d0;
+      --dmn: #e0d0f9;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0; background: var(--bg);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--ink); overflow-x: hidden;
+    }
+
+    .main-container {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; position: relative;
+    }
+
+    .platform {
+      position: relative; width: min(900px, 94vw); height: min(640px, 82vh);
+      background: radial-gradient(circle, rgba(17,23,38,.95) 0%, rgba(10,15,28,.9) 100%);
+      border-radius: 16px; border: 1px solid var(--line); overflow: hidden;
+    }
+
+    .title { position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+      font-size: clamp(14px, 2vw, 18px); font-weight: 700; color: var(--ink); text-align: center; z-index: 10; }
+    .subtitle { position: absolute; top: 44px; left: 50%; transform: translateX(-50%);
+      font-size: clamp(10px, 1.5vw, 12px); color: var(--dim); text-align: center; z-index: 10; }
+
+    .clock-circle {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(480px, 70vw); height: min(480px, 70vw); border: 2px dashed var(--line);
+      border-radius: 50%; opacity: .28;
+    }
+
+    .soma, .node {
+      position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; cursor: pointer; transition: all .3s ease;
+    }
+
+    .soma {
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(140px, 18vw); height: min(140px, 18vw);
+      background: linear-gradient(135deg, #f1c40f, #e67e22);
+      border: 3px solid var(--accent); border-radius: 50%; font-weight: 700; color: #2c3e50;
+      box-shadow: 0 0 20px var(--halo); z-index: 5;
+    }
+    .soma:hover { transform: translate(-50%, -50%) scale(1.05); }
+    .soma .symbol { font-size: clamp(16px, 3vw, 24px); margin-bottom: 4px; }
+    .soma .desc { font-size: clamp(8px, 1.2vw, 10px); line-height: 1.1; }
+
+    .node {
+      width: min(120px, 16vw); height: min(70px, 10vw);
+      background: linear-gradient(135deg, var(--panel), #1a2332);
+      border: 2px solid var(--accent); border-radius: 10px; font-weight: 600; color: var(--ink);
+      font-size: clamp(9px, 1.3vw, 11px);
+    }
+    .node:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--halo); }
+    .node.active { border-color: var(--tropism); background: linear-gradient(135deg, #1a2332, var(--panel)); }
+    .node .symbol { font-size: clamp(12px, 2vw, 16px); font-weight: 800; margin-bottom: 4px; color: var(--accent); }
+    .node .desc { font-size: clamp(7px, 1vw, 9px); color: var(--dim); line-height: 1.1; }
+
+    .node-12 { top: min(92px, 12%); left: 50%; transform: translateX(-50%); }
+    .node-9 { left: min(110px, 12%); top: 50%; transform: translateY(-50%); }
+    .node-6 { bottom: min(92px, 12%); left: 50%; transform: translateX(-50%); }
+    .node-3 { right: min(130px, 15%); top: 50%; transform: translateY(-50%); width: min(110px, 14vw); height: min(62px, 8vw); border-color: #546a9a; }
+    .node-3 .symbol { color: #8ab4ff; }
+
+    /* Color hints for quick reading */
+    .amyg { border-color: var(--amyg); }
+    .sn { border-color: var(--sn); }
+    .dmn { border-color: var(--dmn); }
+
+    .detail-panel { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10,15,28,.98);
+      padding: 40px; opacity: 0; visibility: hidden; transition: all .3s ease; z-index: 20; overflow-y: auto; }
+    .detail-panel.show { opacity: 1; visibility: visible; }
+
+    .detail-header { text-align: center; margin-bottom: 26px; }
+    .detail-title { font-size: clamp(18px, 3vw, 24px); font-weight: 800; color: var(--accent); margin-bottom: 8px; }
+    .detail-subtitle { font-size: clamp(12px, 2vw, 14px); color: var(--tropism); margin-bottom: 14px; }
+    .detail-content { max-width: 640px; margin: 0 auto; }
+    .detail-section { margin-bottom: 22px; }
+    .detail-section h3 { color: var(--accent); font-size: clamp(14px, 2.2vw, 16px); margin-bottom: 8px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+    .detail-section p { line-height: 1.6; margin-bottom: 12px; font-size: clamp(11px, 1.8vw, 13px); }
+    .quote { font-style: italic; color: var(--tropism); border-left: 3px solid var(--blood); padding-left: 14px; margin: 18px 0; }
+
+    .mapping { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin: 12px 0; }
+    .mapping-title { color: var(--tropism); font-weight: 800; margin-bottom: 8px; }
+    .mapping-item { margin: 7px 0; font-size: clamp(10px, 1.6vw, 12px); }
+
+    .close-btn { position: absolute; top: 20px; right: 20px; background: var(--panel); border: 1px solid var(--line);
+      color: var(--dim); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: all .2s ease; }
+    .close-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .admission-rule { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+      font-size: clamp(10px, 1.5vw, 12px); color: var(--dim); text-align: center; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="main-container">
+    <div class="platform">
+      <div class="title">Tantrum Bayesian Cycle</div>
+      <div class="subtitle">Unified Σ = variance (diagonal/PFC) + covariance (off‑diagonal/mirror neurons)</div>
+
+      <div class="clock-circle"></div>
+
+      <!-- Center (ΔS) -->
+      <div class="soma dmn" data-target="center">
+        <div class="symbol">ΔS</div>
+        <div class="desc">Noodles ritual<br/>Family ledger (posterior)</div>
+      </div>
+
+      <!-- 6 o'clock: θ (Amygdala) -->
+      <div class="node node-6 amyg" data-target="theta">
+        <div class="symbol">θ</div>
+        <div class="desc">Limbic flood<br/>Raw energy (likelihood)</div>
+      </div>
+
+      <!-- 9 o'clock: Σ (Compression) -->
+      <div class="node node-9" data-target="sigma">
+        <div class="symbol">Σ</div>
+        <div class="desc">Compression bottleneck<br/>Self + Shared</div>
+      </div>
+
+      <!-- 12 o'clock: h(t) (Switch/Flip) -->
+      <div class="node node-12 sn" data-target="h">
+        <div class="symbol">h(t)</div>
+        <div class="desc">Salience switch<br/>Flip tantrum</div>
+      </div>
+
+      <!-- 3 o'clock: θ′ (Ecosystem) -->
+      <div class="node node-3" data-target="theta-prime">
+        <div class="symbol">θ′</div>
+        <div class="desc">Likelihood ↑ • Prior ↓<br/>Soil that breathes both ways</div>
+      </div>
+
+      <div class="admission-rule">6, 9, 12, center, 3 — if it don't fit, tog must acquit</div>
+
+      <!-- Detail Panels -->
+      <div class="detail-panel" id="theta-panel">
+        <button class="close-btn" onclick="closePanel()">Close</button>
+        <div class="detail-header">
+          <div class="detail-title">θ — Limbic Flood (Amygdala)</div>
+          <div class="detail-subtitle">Energy • Arousal • Ascending Likelihood</div>
+        </div>
+        <div class="detail-content">
+          <div class="detail-section">
+            <h3>What Enters the Channel</h3>
+            <p>Footstep tempo, sobbing pitch, cortisol and heart‑rate spikes — these are the bottom‑up likelihood gradients. They do not decide; they demand.</p>
+          </div>
+          <div class="detail-section">
+            <h3>From θ to Σ</h3>
+            <p>When arousal exceeds capacity, variance must be compressed. The PFC tries to prune and stabilize; mirror neurons invite co‑regulation.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-panel" id="sigma-panel">
+        <button class="close-btn" onclick="closePanel()">Close</button>
+        <div class="detail-header">
+          <div class="detail-title">Σ — Unified Compression</div>
+          <div class="detail-subtitle">Bottleneck • Variance + Covariance • Ritual Framing</div>
+        </div>
+        <div class="detail-content">
+          <div class="detail-section">
+            <h3>Two Modes, One Σ</h3>
+            <div class="mapping">
+              <div class="mapping-title">Diagonal vs Off‑Diagonal (inside Σ)</div>
+              <div class="mapping-item">• <strong>PFC (diagonal)</strong>: self‑compression; glucose/oxygen spike to hold a line.</div>
+              <div class="mapping-item">• <strong>Mirror neurons (off‑diagonal)</strong>: shared compression; resonance across agents for co‑regulation.</div>
+            </div>
+          </div>
+          <div class="detail-section">
+            <h3>Why Rituals Work</h3>
+            <p>Rituals (e.g., noodles) reduce description length: they provide a low‑entropy policy that both agents can execute under stress, converting arousal into coordinated action.</p>
+          </div>
+          <div class="detail-section">
+            <h3>Matrix View (Crisp)</h3>
+            <div class="mapping">
+              <div class="mapping-item">Σ = [ var(self) <em>(PFC)</em> , cov(self↔other) <em>(mirror)</em> ; cov(other↔self) <em>(mirror)</em> , var(other) ]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-panel" id="h-panel">
+        <button class="close-btn" onclick="closePanel()">Close</button>
+        <div class="detail-header">
+          <div class="detail-title">h(t) — Salience Switch (SN)</div>
+          <div class="detail-subtitle">Bifurcation • Strategy Flip • Arena</div>
+        </div>
+        <div class="detail-content">
+          <div class="detail-section">
+            <h3>What the Flip Feels Like</h3>
+            <p>The SN toggles networks: failed PFC control + high arousal → tantrum. Or, successful co‑regulation → glide path to resolution.</p>
+          </div>
+          <div class="detail-section">
+            <h3>Outputs to ΔS</h3>
+            <p>Either path writes to the ledger: <em>meltdown then noodles</em> vs <em>breathing + noodles</em>. Both become posterior evidence for next time.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-panel" id="center-panel">
+        <button class="close-btn" onclick="closePanel()">Close</button>
+        <div class="detail-header">
+          <div class="detail-title">ΔS — Ritual Resolution (DMN)</div>
+          <div class="detail-subtitle">Posterior • Ledger • Cantabile</div>
+        </div>
+        <div class="detail-content">
+          <div class="detail-section">
+            <h3>Posterior = What Survives</h3>
+            <p>“Tantrum → noodles → calm” is encoded as a social invariant. The DMN stores <em>what worked</em>, not the whole storm.</p>
+          </div>
+          <div class="detail-section">
+            <h3>Feedback to θ′</h3>
+            <p>Ledgered outcomes update priors: next time, both agents expect noodles to work sooner — narrowing the channel demand at Σ.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-panel" id="theta-prime-panel">
+        <button class="close-btn" onclick="closePanel()">Close</button>
+        <div class="detail-header">
+          <div class="detail-title">θ′ — Bidirectional Soil</div>
+          <div class="detail-subtitle">Top‑Down Priors • Bottom‑Up Likelihoods • Memory</div>
+        </div>
+        <div class="detail-content">
+          <div class="detail-section">
+            <h3>Breathes Both Ways</h3>
+            <p>Ascending signals (likelihood) climb from θ and Σ; descending structures (priors) press down from ΔS and culture. Your uncle‑scientist “ultra units” live here as compressed posteriors.</p>
+          </div>
+          <div class="detail-section">
+            <h3>Minimal Bayesian Law</h3>
+            <div class="mapping">
+              <div class="mapping-title">Posterior ∝ Likelihood × Prior</div>
+              <div class="mapping-item">• Likelihood ↑: tempo, pitch, biomarkers.</div>
+              <div class="mapping-item">• Prior ↓: “noodles soothe,” caregiving scripts, family norms.</div>
+              <div class="mapping-item">• Posterior → ΔS: the ritual that survives.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const nodes = document.querySelectorAll('[data-target]');
+    const panels = document.querySelectorAll('.detail-panel');
+
+    nodes.forEach((node) => {
+      node.addEventListener('click', () => {
+        const targetId = node.getAttribute('data-target') + '-panel';
+        const targetPanel = document.getElementById(targetId);
+        if (targetPanel) {
+          panels.forEach((p) => p.classList.remove('show'));
+          nodes.forEach((n) => n.classList.remove('active'));
+          targetPanel.classList.add('show');
+          node.classList.add('active');
+        }
+      });
+    });
+
+    function closePanel() {
+      panels.forEach((p) => p.classList.remove('show'));
+      nodes.forEach((n) => n.classList.remove('active'));
+    }
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
+  </script>
+</body>
+</html>
